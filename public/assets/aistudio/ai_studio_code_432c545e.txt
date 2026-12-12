@@ -1,0 +1,92 @@
+Build a modern, executive-grade EdTech SaaS web application called "ZeeQue Placement" using React, TypeScript, and Tailwind CSS for managing preschool teacher assignments, division student strength, placement verification, and publishing.
+
+### 1. Visual Design & Aesthetic
+- Theme & Surfaces: Light mode default with soft slate/off-white background (#F4F6FB), pure white cards (#FFFFFF), subtle 1px hairline borders (#E2E8F0), soft shadows, deep slate text (#0F172A / #475569), and a Dark Mode toggle (#0B0F19 background, slate-900 cards).
+- Accent & Semantic Colors: Primary indigo (#4F46E5) for primary actions ("Verify", "Save", "Publish"); emerald green for assigned/ready/verified/published states; amber/orange for unassigned pool counts and "Transfer" tags; sky blue for "Rejoining" tags; and rose/coral for divisions needing staff or validation alerts.
+- Typography: Plus Jakarta Sans for UI copy and JetBrains Mono with `tabular-nums` for counts, IDs, mobile numbers, and ratios so numbers align neatly.
+- Border Radii: 16px (`rounded-2xl`) for cards/panels and 8px–10px for buttons, inputs, and division rows. Support print styles that hide navigation/toolbars when printing.
+
+### 2. Core Data & Persistence
+- Schools (20 total, numbered 01–20):
+  01. Apex ZeeQue Preschool Varam
+  02. Markaz ZeeQue Preschool Puthur Panoor
+  03. MDI ZeeQue Preschool Kallidukk
+  04. Ainul Huda ZeeQue Preschool Keezhmadam
+  05. Zahra Garden ZeeQue Preschool Saidarpalli
+  06. Zahra Garden ZeeQue Preschool Chengalayi
+  07. Markazul Irshadiyya ZeeQue Preschool Palliparamba
+  08. Manshau ZeeQue Preschool Mattool
+  09. Mujammau ZeeQue Preschool Thrikaripur
+  10. Majlis ZeeQue Preschool Uliyil
+  11. Mayyalaviyya ZeeQue Preschool Mahe
+  12. Minhaj Edu Park ZeeQue Preschool Kuniya
+  13. Zahra Park ZeeQue Preschool Old Beach
+  14. Roulathul Athfaal Zeeque Preschool Bandiyod
+  15. Malhar She Garden ZeeQue Preschool Manjeshwar
+  16. Thajul Islam ZeeQue Preschool Edakkad
+  17. Zahra Park ZeeQue Preschool Koduvally
+  18. MEMS ZeeQue Preschool Karanthur
+  19. ZeeQue Preschool Poonoor
+  20. MPS ZeeQue Preschool Koyilandy
+- Classes & Divisions: Every school has 3 classes (`LZQ`, `MZQ`, `UZQ`). Each class starts with 7 divisions (`A`–`G`), and each active division requires `3` teachers (`NEED = 3`) and tracks a student count (with deterministic default counts between 22–32 that users can edit).
+- Teachers (20 total, IDs `ZQ-001` to `ZQ-020`):
+  FASEELA.S, FARBEENA, SHINOBIYA K, FARHANA THASNI.PP, FATHIMA REEM SALAM, MUBEENA, NASLEE FATHIMA. M, NEFISATHUL MISRIYA, AYESHA SAFRA M, RAIHANATH, MAFNIDA P P, MASEEHA MN, SHAMEEMA NESRIN, HASNA. K, AFIYA SULTHANA, UMMU HABEEBA. U, SHAHALA PARVEEN, FATHIMA .MF, HAFEEZA, FATHIMATH SAMRATH.
+- Local Persistence & History: Save assignments, removed divisions, verified/published schools, teacher marks/details, per-division student counts, and theme preference automatically in `localStorage`. Maintain up to 20 Undo history steps with a floating confirmation toast (`role="status"`) containing a quick Undo action.
+
+### 3. Top Header Bar & KPI Summary
+- Sticky Top Bar:
+  - Left: Emblem badge + "ZeeQue Placement" title.
+  - Center: Segmented view switcher pill with live counters:
+    1. `Placement` (unverified school count)
+    2. `Verified` (verified school count)
+    3. `Teachers` (total roster count: 20)
+  - Right: Consistent-height toolbar buttons for `Undo` (disabled when stack empty), `Backup` (opens JSON Backup/Restore/Reset modal), and `Dark`/`Light` theme toggle.
+- KPI Summary Row (shown on Placement tab, 4 equal cards with top-right tinted icon badges):
+  1. `Total teachers` ("20" / "Roster capacity")
+  2. `Assigned` (count / "% placed")
+  3. `Unassigned` (count / "Available in pool")
+  4. `Classes full` ("X/60" / "Across all schools")
+
+### 4. View 1 — Placement Grid & Assignment Modal
+- Helper & Control Bar:
+  - Helper text: "Each division (A–G) needs 3 teachers. Select a class to assign teachers, then verify each school." + live count ("X of Y schools").
+  - Controls: Search input ("Filter schools..."), filter pills (`All`, `Ready`, `In progress`, `Empty`), sort dropdown (`Order: 01–20`, `Most filled`, `Ready first`), and a `Select all` checkbox aligned on the right.
+  - Bulk Verification Bar (appears when schools are checked): Shows selected count, a `Select ready (N)` helper button, `Clear`, and `Verify Selected (N)`.
+- School Cards Grid (responsive 1–4 columns):
+  - Header: School icon badge, `01.` school number + name, filled-division ratio (`0/21`), and a verification selection checkbox.
+  - Progress Bar: Smooth emerald fill bar based on completed divisions.
+  - Class Rows (`LZQ`, `MZQ`, `UZQ`): Interactive sub-cards showing `X/7 div · Y T` and status (`Full` in emerald or `Needs staff` in rose with chevron `>`).
+  - Readiness Hint & Verify Button: Shows `All X marked · Ready` or `X unmarked` with a `Mark now` shortcut to the Teachers tab. Clicking `Verify` checks that every assigned teacher in that school has a placement mark (`Working`, `RB`, `Rejoining`, or `Transfer`); if any assigned teacher is unmarked, show an inline alert listing their names.
+- Class Placement Modal (opens when clicking `LZQ`, `MZQ`, or `UZQ`):
+  - Header: School name, class code, `X/Y divisions full`, `Full`/`Not full` status, total active student count (`N students`), `Save`, and `Close`.
+  - Smart Toolbar: `Auto-fill empty slots` (prioritizes marked eligible teachers first) and `Clear slots`.
+  - Division Sections: Each active division displays:
+    - Division name (`Division A`), teacher count (`X / 3 teachers`), and an editable inline student count input (`[number] students`).
+    - `Remove division` action (removed divisions move to a `Removed divisions (click to restore)` tray at the bottom showing `+ Division B · XX std` chips).
+    - 3 clickable teacher slot cards (`Select teacher 1/2/3`, or showing assigned teacher name + status + sky `Rejoining` / amber `Transfer` badges).
+  - Teacher Picker Sub-view (opens when clicking a teacher slot):
+    - Shows the selected division's student count in the subtitle (`School · Class · XX students`).
+    - Search input (matches teacher name, ID, admission number, placement option, status, or last working school/class) and filter pills (`All`, `Working`, `RB`, `Rejoining`, `Transfer`, `Unmarked`).
+    - Lists only eligible teachers (unassigned elsewhere or already in the same class, excluding teachers already picked in other draft slots), showing teacher name + `(admission number)`, status & `Rejoining`/`Transfer` badges, and last working class/school or placement option, plus a `Clear this slot` button when editing a filled slot.
+
+### 5. View 2 — Verified Schools & Export
+- Toolbar: `Print` (triggers browser print), `Export CSV` (downloads UTF-8 BOM CSV with columns: School, Class, Division, Students, Teacher ID, Admission Number, Teacher, Mobile Number, Basic Batch, Teacher Type, RB Batch, Placement Type, Placement Option, Last Working Class, Last Working Division, Last Working School, Status), and `Publish (N)` (marks pending verified schools with the current date).
+- Filters: `All`, `Published`, `Pending` status pills + search input (`Filter verified schools...`).
+- Verified School Cards: Show school number/name, `LZQ · MZQ · UZQ · N T`, status (`Verified · Pending publish` or `Published · date`), and `View` detail trigger.
+- Verified Detail Modal: Lists active divisions (`Class`, `Div`, `Students`, and clickable assigned teacher names that expand inline to show their full status summary) plus an `Unverify (move back)` button.
+- Empty State: Displays a friendly campus illustration card with a `Go to Placement` button (and a matching "All schools have been verified" completion card in the Placement tab when all 20 are verified).
+
+### 6. View 3 — Teachers Roster & Marking Table
+- Top Filter & Action Card:
+  - Marker category pills with counts: `All markers`, `Working`, `RB completed`, `Rejoining`, `Transfer`, `Not marked`.
+  - Assignment filter pills: `All`, `Assigned`, `Unassigned`.
+  - Search input (`Search ID, adm, name, mobile, option...`) + `Reset` button when filters are active.
+  - Bulk Action Bar (when checkboxes are selected): `Mark Working`, `Mark RB1`, `Mark RB2`, `Mark Rejoining`, `Mark Transfer`, `Clear mark`, and `Cancel`.
+- Responsive Teacher Table (fits cleanly within 1440px desktop width):
+  - Standard View Columns (default and non-RB filters):
+    `Checkbox`, `Teacher ID`, `Teacher Name` (with tone-coded initial avatar), `Mobile Number`, `Placement Type` (unified select: `Not marked`, `Rejoining`, `Transfer`, `Currently working`, `RB1 - 2027-28`, `RB2 - 2027-28`, `RB3 - 2027-28`), `Last Working Class` (`LZQ`/`MZQ`/`UZQ`), `Last Working Division` (`Div A`–`G`), `Last Working School Name` (20-school dropdown), `Assigned to School`, `Assigned to Class`, `Assigned to Division`.
+  - RB View Columns (when `RB completed` filter is active):
+    `Checkbox`, `Admission number` (editable text input), `Teacher Name`, `Mobile Number`, `Placement Type`, `Placement option` (editable input with datalist suggestions such as "Any ZeeQue Preschool", "Near Home District", "Pending Confirmation", "Not Opted", and all 20 schools), `Assigned to School`, `Assigned to Class`, `Assigned to Division`.
+
+### 7. Workspace Backup Modal
+- Shows live snapshot counts (`Assigned`, `Verified`, `Marked`), `Export JSON Backup`, `Restore Backup` (validates JSON structure before applying), and `Reset all placement data` with inline confirmation.
